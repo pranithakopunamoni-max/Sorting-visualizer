@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sorting Visualizer</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      background: #0f172a;
+      color: white;
+      text-align: center;
+      padding: 20px;
+    }
+
+    h1 {
+      margin-bottom: 10px;
+      font-size: 36px;
+    }
+
+    p {
+      margin-bottom: 20px;
+      color: #cbd5e1;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 30px;
+    }
+
+    button, select {
+      padding: 10px 18px;
+      border: none;
+      border-radius: 10px;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    button {
+      background: #2563eb;
+      color: white;
+    }
+
+    button:hover {
+      background: #1d4ed8;
+    }
+
+    select {
+      background: white;
+      color: black;
+    }
+
+    #array {
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      gap: 8px;
+      height: 420px;
+      border-bottom: 2px solid white;
+      padding-bottom: 10px;
+      margin-top: 20px;
+    }
+
+    .bar-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+    }
+
+    .bar {
+      width: 45px;
+      border-radius: 8px 8px 0 0;
+      transition: 0.3s;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      font-weight: bold;
+      color: white;
+      padding-bottom: 6px;
+    }
+
+    .number {
+      margin-top: 8px;
+      font-size: 15px;
+      font-weight: bold;
+    }
+
+    .active {
+      background: #ef4444 !important;
+    }
+
+    .normal {
+      background: #06b6d4;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Sorting Visualizer</h1>
+  <p>Bubble Sort • Selection Sort • Insertion Sort</p>
+
+  <div class="controls">
+    <select id="algo">
+      <option value="bubble">Bubble Sort</option>
+      <option value="selection">Selection Sort</option>
+      <option value="insertion">Insertion Sort</option>
+    </select>
+
+    <button onclick="generate()">Generate</button>
+    <button onclick="startSort()">Start</button>
+    <button onclick="nextStep()">Next</button>
+    <button onclick="prevStep()">Prev</button>
+
+    <label>
+      Speed
+      <input type="range" id="speed" min="100" max="1000" value="400" />
+    </label>
+  </div>
+
+  <div id="array"></div>
+
+  <script>
+    let arr = [];
+    let steps = [];
+    let step = 0;
+
+    function generate() {
+      // fixed example values for presentation/demo
+      arr = [45, 12, 78, 34, 23, 89, 56, 11, 67, 29];
+      steps = [];
+      step = 0;
+      draw(arr);
+    }
+
+    function draw(array, highlight = []) {
+      const container = document.getElementById("array");
+      container.innerHTML = "";
+
+      array.forEach((value, index) => {
+        const wrapper = document.createElement("div");
+        wrapper.className = "bar-wrapper";
+
+        const bar = document.createElement("div");
+        bar.className = "bar normal";
+        bar.style.height = value * 3 + "px";
+        bar.textContent = "";
+
+        if (highlight.includes(index)) {
+          bar.classList.add("active");
+        }
+
+        const number = document.createElement("div");
+        number.className = "number";
+        number.innerText = value;
+
+        wrapper.appendChild(bar);
+        wrapper.appendChild(number);
+        container.appendChild(wrapper);
+      });
+    }
+
+    function save(a, h = []) {
+      steps.push({
+        a: [...a],
+        h: [...h]
+      });
+    }
+
+    function bubbleSort() {
+      let a = [...arr];
+
+      for (let i = 0; i < a.length; i++) {
+        for (let j = 0; j < a.length - i - 1; j++) {
+          save(a, [j, j + 1]);
+
+          if (a[j] > a[j + 1]) {
+            [a[j], a[j + 1]] = [a[j + 1], a[j]];
+            save(a, [j, j + 1]);
+          }
+        }
+      }
+    }
+
+    function selectionSort() {
+      let a = [...arr];
+
+      for (let i = 0; i < a.length; i++) {
+        let min = i;
+
+        for (let j = i + 1; j < a.length; j++) {
+          save(a, [min, j]);
+          if (a[j] < a[min]) {
+            min = j;
+          }
+        }
+
+        [a[i], a[min]] = [a[min], a[i]];
+        save(a, [i, min]);
+      }
+    }
+
+    function insertionSort() {
+      let a = [...arr];
+
+      for (let i = 1; i < a.length; i++) {
+        let key = a[i];
+        let j = i - 1;
+
+        while (j >= 0 && a[j] > key) {
+          a[j + 1] = a[j];
+          save(a, [j, j + 1]);
+          j--;
+        }
+
+        a[j + 1] = key;
+        save(a, [j + 1]);
+      }
+    }
+
+    function startSort() {
+      steps = [];
+      step = 0;
+
+      const selected = document.getElementById("algo").value;
+
+      if (selected === "bubble") bubbleSort();
+      if (selected === "selection") selectionSort();
+      if (selected === "insertion") insertionSort();
+
+      animate();
+    }
+
+    function animate() {
+      if (step >= steps.length) return;
+
+      draw(steps[step].a, steps[step].h);
+      step++;
+
+      setTimeout(animate, document.getElementById("speed").value);
+    }
+
+    function nextStep() {
+      if (step < steps.length) {
+        draw(steps[step].a, steps[step].h);
+        step++;
+      }
+    }
+
+    function prevStep() {
+      if (step > 0) {
+        step--;
+        draw(steps[step].a, steps[step].h);
+      }
+    }
+
+    generate();
+  </script>
+
+</body>
+</html>
